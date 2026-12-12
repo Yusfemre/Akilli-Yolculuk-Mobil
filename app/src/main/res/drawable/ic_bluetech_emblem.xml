@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Dış Hızlı Şarj Halkası -->
+    <path
+        android:fillColor="#1A00A8E8"
+        android:pathData="M48,8A40,40 0,1 1,8 48A40,40 0,0 1,48 8z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,10A38,38 0,1 1,10 48A38,38 0,0 1,48 10z"
+        android:strokeWidth="3"
+        android:strokeColor="#00A8E8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,18A30,30 0,1 1,18 48A30,30 0,0 1,48 18z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#5500E676" />
+    <!-- Merkez Bluetech Enerji Şimşeği -->
+    <path
+        android:fillColor="#00A8E8"
+        android:pathData="M53,22L31,51h16l-4,23l22,-29H49L53,22z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,28L36,49h12l-2.5,16L60,46H48L51,28z"
+        android:fillAlpha="0.35" />
+</vector>
