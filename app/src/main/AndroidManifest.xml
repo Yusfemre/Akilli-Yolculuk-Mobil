@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Yerel ağdaki Python görüntü işleme servisine bağlanmak ve ön kamerayı kullanmak için izinler -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
+    <!-- Android 11+ paket görünürlüğü: Harita uygulamalarını PiP ile birlikte açabilmek için -->
+    <queries>
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="ru.yandex.yandexnavi" />
+        <package android:name="ru.yandex.yandexmaps" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BluetechSmartCharge"
+        android:usesCleartextTraffic="true">
+
+        <!-- Harita uygulaması ön plandayken PiP penceresindeki kameranın Samsung/Android 10+ cihazlarda duraklatılmamasını sağlar -->
+        <meta-data
+            android:name="android.allow_multiple_resumed_activities"
+            android:value="true" />
+
+        <!-- Kurumsal Açılış Ekranı -->
+        <activity
+            android:name=".SplashActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Ekran 1: Ana Kontrol Panosu ve Bluetech Enerji Cüzdanı -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Picture-in-Picture (PiP) desteğiyle harita açıkken köşede kesintisiz kamera takibi -->
+        <activity
+            android:name=".DrivingActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:supportsPictureInPicture="true" />
+
+        <!-- Ekran 3: Rezervasyon ve İstasyona Varış (Kamera kapalı enerji tasarrufu modu) -->
+        <activity
+            android:name=".ReservationActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Ekran 4: 120 kW DC Şarj Simülasyonu ve Canlı Esneme Koçu -->
+        <activity
+            android:name=".StretchCoachActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+    </application>
+
+</manifest>
