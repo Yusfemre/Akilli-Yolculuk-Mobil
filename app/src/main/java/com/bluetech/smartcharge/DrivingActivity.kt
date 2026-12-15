@@ -1,19 +1,14 @@
 package com.bluetech.smartcharge
 
 import android.Manifest
-import android.app.PendingIntent
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.PictureInPictureParams
-import android.app.RemoteAction
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.util.Rational
@@ -47,11 +42,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Ekran 2: Canlı Sürüş Modu (1.5 sn EAR / 2.0 sn MAR Yorgunluk Takibi),
- * Otomatik Temassız El Hareketi (DRIVING -> GESTURE) Onay Katmanı ve
- * Harita Uygulamaları Üzerinde Yüksek Performanslı Picture-in-Picture (PiP) Modu.
- */
 class DrivingActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDrivingBinding
@@ -61,6 +51,7 @@ class DrivingActivity : AppCompatActivity() {
     private var cameraProvider: ProcessCameraProvider? = null
     private var toneGenerator: ToneGenerator? = null
     private var overlayTimer: CountDownTimer? = null
+    private var edgeGlowAnimator: ObjectAnimator? = null
 
     private var isUsingFrontCamera = true
     private var isCameraReady = false
@@ -68,11 +59,11 @@ class DrivingActivity : AppCompatActivity() {
     private val isFrameInFlight = AtomicBoolean(false)
     private var lastFrameSentAtMs = 0L
 
-    // Yolculuk Güvenlik Karnesi için canlı telemetri sayaçları
     private var driveStartedAtMs = 0L
     private var totalAnalyzedFrames = 0
     private var attentiveSafeFrames = 0
     private var fatigueWarningsCount = 0
+    private var activeVehicleShortName: String = "Togg T10X"
 
     @Volatile
     private var currentMode = MODE_DRIVING
@@ -85,24 +76,6 @@ class DrivingActivity : AppCompatActivity() {
 
     @Volatile
     private var isReservationCompleted = false
-
-    // Harita açıkken PiP küçük penceresi üzerindeki hızlı dokunmatik aksiyon butonlarını dinler
-    private val pipActionReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                ACTION_PIP_APPROVE -> {
-                    if (isOverlayActive && !isReservationCompleted) {
-                        handleReservationApproved()
-                    }
-                }
-                ACTION_PIP_DISMISS -> {
-                    if (isOverlayActive && !isReservationCompleted) {
-                        dismissFatigueOverlayAndResumeDriving("PiP üzerinden uyarı ertelendi.")
-                    }
-                }
-            }
-        }
-    }
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -128,6 +101,8 @@ class DrivingActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         appPreferences = AppPreferences(this)
+        activeVehicleShortName = appPreferences.getSelectedVehicle().shortName
+        binding.tvActiveMode.text = "$activeVehicleShortName • Dikkat Asistanı Başlatılıyor..."
         cameraExecutor = Executors.newSingleThreadExecutor()
         driveStartedAtMs = System.currentTimeMillis()
 
@@ -138,16 +113,6 @@ class DrivingActivity : AppCompatActivity() {
                     showDrivingScorecardOrExit()
                 }
             }
-        )
-
-        ContextCompat.registerReceiver(
-            this,
-            pipActionReceiver,
-            IntentFilter().apply {
-                addAction(ACTION_PIP_APPROVE)
-                addAction(ACTION_PIP_DISMISS)
-            },
-            ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
         initToneGenerator()
@@ -175,7 +140,6 @@ class DrivingActivity : AppCompatActivity() {
             openMapWithPipWindow()
         }
 
-        // Yalnızca Ayarlar'dan Sunum Modu etkinleştirilmişse simülasyon butonunu göster
         binding.btnTestFatigue.visibility =
             if (appPreferences.isPresentationDemoEnabled()) View.VISIBLE else View.GONE
 
@@ -217,82 +181,19 @@ class DrivingActivity : AppCompatActivity() {
         } else if (enterPipWindow()) {
             Toast.makeText(
                 this,
-                "Küçük pencere aktif! Şimdi istediğiniz harita uygulamasını açabilirsiniz.",
+                "Küçük pencere aktif! Şimdi harita uygulamasını açabilirsiniz.",
                 Toast.LENGTH_SHORT
             ).show()
-        }
-    }
-
-    /**
-     * Yorgunluk aktifken PiP penceresine yerel Android aksiyon butonları (Rezerve Et / Ertele) ekler;
-     * böylece harita açıkken hem temassız el hareketiyle hem de PiP kontrolleriyle onay verilebilir.
-     */
-    private fun buildPipParams(): PictureInPictureParams {
-        val actions = if (isOverlayActive && !isReservationCompleted) {
-            listOf(
-                buildPipRemoteAction(
-                    requestCode = 101,
-                    action = ACTION_PIP_APPROVE,
-                    iconRes = R.drawable.ic_thumb_up,
-                    title = "Rezerve Et"
-                ),
-                buildPipRemoteAction(
-                    requestCode = 102,
-                    action = ACTION_PIP_DISMISS,
-                    iconRes = R.drawable.ic_open_palm,
-                    title = "Ertele"
-                )
-            )
-        } else {
-            emptyList()
-        }
-
-        val builder = PictureInPictureParams.Builder()
-            .setAspectRatio(Rational(3, 4))
-            .setActions(actions)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val allowAutoPip = isCameraReady && !isReservationCompleted
-            builder.setAutoEnterEnabled(allowAutoPip)
-            builder.setSeamlessResizeEnabled(true)
-        }
-        return builder.build()
-    }
-
-    private fun buildPipRemoteAction(
-        requestCode: Int,
-        action: String,
-        iconRes: Int,
-        title: String
-    ): RemoteAction {
-        val intent = Intent(action).setPackage(packageName)
-        val pendingIntent = PendingIntent.getBroadcast(
-            this,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        return RemoteAction(
-            Icon.createWithResource(this, iconRes),
-            title,
-            title,
-            pendingIntent
-        )
-    }
-
-    private fun updatePipParams() {
-        if (packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-            try {
-                setPictureInPictureParams(buildPipParams())
-            } catch (_: Exception) {
-            }
         }
     }
 
     private fun enterPipWindow(): Boolean {
         if (isInPictureInPictureMode || isReservationCompleted || !isCameraReady) return false
         return try {
-            enterPictureInPictureMode(buildPipParams())
+            val params = PictureInPictureParams.Builder()
+                .setAspectRatio(Rational(3, 4))
+                .build()
+            enterPictureInPictureMode(params)
         } catch (_: Exception) {
             false
         }
@@ -381,11 +282,10 @@ class DrivingActivity : AppCompatActivity() {
                 it.surfaceProvider = binding.previewView.surfaceProvider
             }
 
-            // Yüksek netlik ve akıcı performans dengesi için 720x960 (HD) kamera karesi hedefle
             val resolutionSelector = ResolutionSelector.Builder()
                 .setResolutionStrategy(
                     ResolutionStrategy(
-                        Size(720, 960),
+                        Size(480, 640),
                         ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
                     )
                 )
@@ -422,7 +322,6 @@ class DrivingActivity : AppCompatActivity() {
                 provider.unbindAll()
                 provider.bindToLifecycle(this, selector, preview, imageAnalysis)
                 isCameraReady = true
-                updatePipParams()
             } catch (e: Exception) {
                 Toast.makeText(
                     this,
@@ -502,7 +401,6 @@ class DrivingActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
                     if (!isFinishing && !isDestroyed) {
-                        // Ağ geçici gecikirse donmuş kare yerine canlı kamera önizlemesini göster
                         binding.ivAnnotatedFrame.visibility = View.GONE
                         binding.tvActiveMode.text = "AI Görüntü Servisine Bağlanılıyor..."
                     }
@@ -523,11 +421,18 @@ class DrivingActivity : AppCompatActivity() {
             }
 
             val currentScore = calculateAttentionScorePercent()
-            binding.tvActiveMode.text = "Göz ve Dikkat Asistanı Aktif • Dikkat Skoru: %$currentScore"
+            binding.tvActiveMode.text = "$activeVehicleShortName • Göz & Dikkat Asistanı Aktif"
             val gozDurum = if (body.metrics.ear >= 0.20) "Açık" else "Kapalı"
             val esnemeDurum = if (body.metrics.mar <= 0.60) "Normal" else "Esneme"
             binding.tvEarMetric.text = String.format(Locale.US, "Göz: %s (%.2f)", gozDurum, body.metrics.ear)
             binding.tvMarMetric.text = String.format(Locale.US, "Ağız: %s (%.2f)", esnemeDurum, body.metrics.mar)
+            binding.tvScoreMetric.text = "Odak: %$currentScore"
+            val scoreColorRes = when {
+                currentScore >= 85 -> R.color.status_safe_green
+                currentScore >= 70 -> R.color.status_warning_amber
+                else -> R.color.status_danger_red
+            }
+            binding.tvScoreMetric.setTextColor(ContextCompat.getColor(this, scoreColorRes))
 
             if (body.status == "FATIGUE" && !isOverlayActive) {
                 openFatigueGestureOverlay()
@@ -535,12 +440,14 @@ class DrivingActivity : AppCompatActivity() {
         } else if (currentMode == MODE_GESTURE) {
             binding.tvActiveMode.text = "Temassız El Komutu Bekleniyor"
             val hareketMetni = when (body.metrics.gesture) {
-                "THUMBS_UP" -> "Başparmak Yukarı"
+                "THUMBS_UP" -> "Başparmak"
                 "OPEN_PALM" -> "Açık El"
                 else -> "El Gösterin"
             }
-            binding.tvEarMetric.text = "Algılanan: $hareketMetni"
-            binding.tvMarMetric.text = "👍 Rezerve | ✋ Ertele"
+            binding.tvEarMetric.text = "El: $hareketMetni"
+            binding.tvMarMetric.text = "👍 Onay | ✋ Ertele"
+            binding.tvScoreMetric.text = "UYARI!"
+            binding.tvScoreMetric.setTextColor(ContextCompat.getColor(this, R.color.status_danger_red))
 
             when (body.status) {
                 "APPROVED" -> handleReservationApproved()
@@ -556,9 +463,9 @@ class DrivingActivity : AppCompatActivity() {
         isOverlayActive = true
         shouldResetNextCounter = true
         currentMode = MODE_GESTURE
-        updatePipParams()
 
         playTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 350)
+        startPeripheralEdgeAlert()
 
         val dangerColor = ContextCompat.getColor(this, R.color.status_danger_red)
         binding.cardTopStatus.strokeColor = dangerColor
@@ -599,15 +506,18 @@ class DrivingActivity : AppCompatActivity() {
         isOverlayActive = false
         shouldResetNextCounter = true
         currentMode = MODE_DRIVING
-        updatePipParams()
 
         binding.cardFatigueOverlay.visibility = View.GONE
+        stopPeripheralEdgeAlert()
 
         val safeColor = ContextCompat.getColor(this, R.color.status_safe_green)
         binding.cardTopStatus.strokeColor = safeColor
         binding.tvDrivingStatus.text = getString(R.string.driving_safe_banner)
         binding.tvDrivingStatus.setTextColor(safeColor)
-        binding.tvActiveMode.text = "Göz ve Dikkat Asistanı Aktif"
+        binding.tvActiveMode.text = "$activeVehicleShortName • Göz & Dikkat Asistanı Aktif"
+        val currentScore = calculateAttentionScorePercent()
+        binding.tvScoreMetric.text = "Odak: %$currentScore"
+        binding.tvScoreMetric.setTextColor(safeColor)
         syncPipBannerState()
 
         Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
@@ -619,12 +529,11 @@ class DrivingActivity : AppCompatActivity() {
         isCameraReady = false
         overlayTimer?.cancel()
         isOverlayActive = false
-        updatePipParams()
 
-        // Pil ve işlemci tasarrufu için onay alındığı an kamerayı kapat
         cameraProvider?.unbindAll()
         playTone(ToneGenerator.TONE_PROP_ACK, 300)
         binding.cardFatigueOverlay.visibility = View.GONE
+        stopPeripheralEdgeAlert()
         syncPipBannerState()
 
         if (isInPictureInPictureMode) {
@@ -640,15 +549,38 @@ class DrivingActivity : AppCompatActivity() {
     }
 
     private fun navigateToReservationScreen() {
+        val score = calculateAttentionScorePercent()
+        if (totalAnalyzedFrames >= 4) {
+            appPreferences.saveLastAttentionScore(score)
+        }
         val durationSec = ((System.currentTimeMillis() - driveStartedAtMs) / 1000L).coerceAtLeast(1L)
         val intent = Intent(this, ReservationActivity::class.java).apply {
             putExtra(ReservationActivity.EXTRA_FROM_DRIVING, true)
-            putExtra(ReservationActivity.EXTRA_ATTENTION_SCORE, calculateAttentionScorePercent())
+            putExtra(ReservationActivity.EXTRA_ATTENTION_SCORE, score)
             putExtra(ReservationActivity.EXTRA_DRIVE_DURATION_SEC, durationSec)
             putExtra(ReservationActivity.EXTRA_FATIGUE_COUNT, fatigueWarningsCount)
         }
         startActivity(intent)
         finish()
+    }
+
+    private fun startPeripheralEdgeAlert() {
+        edgeGlowAnimator?.cancel()
+        binding.viewEdgeAlertGlow.alpha = 1f
+        binding.viewEdgeAlertGlow.visibility = View.VISIBLE
+        edgeGlowAnimator = ObjectAnimator.ofFloat(binding.viewEdgeAlertGlow, View.ALPHA, 0.30f, 1.0f).apply {
+            duration = 520L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            start()
+        }
+    }
+
+    private fun stopPeripheralEdgeAlert() {
+        edgeGlowAnimator?.cancel()
+        edgeGlowAnimator = null
+        binding.viewEdgeAlertGlow.alpha = 1f
+        binding.viewEdgeAlertGlow.visibility = View.GONE
     }
 
     private fun calculateAttentionScorePercent(): Int {
@@ -662,7 +594,7 @@ class DrivingActivity : AppCompatActivity() {
         isCameraReady = false
         isReservationCompleted = true
         overlayTimer?.cancel()
-        updatePipParams()
+        stopPeripheralEdgeAlert()
         cameraProvider?.unbindAll()
 
         if (totalAnalyzedFrames < 4) {
@@ -670,22 +602,18 @@ class DrivingActivity : AppCompatActivity() {
             return
         }
 
+        val score = calculateAttentionScorePercent()
+        appPreferences.saveLastAttentionScore(score)
         val durationSec = ((System.currentTimeMillis() - driveStartedAtMs) / 1000L).coerceAtLeast(1L)
         val mins = durationSec / 60L
         val secs = durationSec % 60L
         val durationText = if (mins > 0) "${mins} dk ${secs} sn" else "${secs} sn"
-        val score = calculateAttentionScorePercent()
-        val grade = when {
-            score >= 90 -> "Çok İyi (Yüksek Odak)"
-            score >= 75 -> "İyi (Normal Sürüş)"
-            else -> "Mola Önerilir (Yorgunluk Belirtisi)"
-        }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("Yolculuk Sürüş Güvenlik Karnesi")
+            .setTitle("Yolculuk Sürüş Özeti")
             .setMessage(
                 "İzlenen Sürüş Süresi: $durationText\n" +
-                    "Ortalama Dikkat Skoru: %$score — $grade\n" +
+                    "Ortalama Dikkat Skoru: %$score\n" +
                     "Yorgunluk / Mola Uyarısı: $fatigueWarningsCount Kez"
             )
             .setCancelable(false)
@@ -704,12 +632,9 @@ class DrivingActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         overlayTimer?.cancel()
+        stopPeripheralEdgeAlert()
         cameraProvider?.unbindAll()
         cameraExecutor.shutdown()
-        try {
-            unregisterReceiver(pipActionReceiver)
-        } catch (_: Exception) {
-        }
         try {
             toneGenerator?.release()
         } catch (_: Exception) {
@@ -720,9 +645,7 @@ class DrivingActivity : AppCompatActivity() {
     companion object {
         private const val MODE_DRIVING = "DRIVING"
         private const val MODE_GESTURE = "GESTURE"
-        private const val FRAME_INTERVAL_MS = 280L
+        private const val FRAME_INTERVAL_MS = 150L
         private const val OVERLAY_TIMEOUT_MS = 10_000L
-        private const val ACTION_PIP_APPROVE = "com.bluetech.smartcharge.ACTION_PIP_APPROVE"
-        private const val ACTION_PIP_DISMISS = "com.bluetech.smartcharge.ACTION_PIP_DISMISS"
     }
 }

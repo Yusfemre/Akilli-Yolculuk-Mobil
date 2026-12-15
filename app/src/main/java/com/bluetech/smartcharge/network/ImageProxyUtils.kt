@@ -7,14 +7,10 @@ import android.util.Base64
 import androidx.camera.core.ImageProxy
 import java.io.ByteArrayOutputStream
 
-/**
- * Tek geçişli Matrix dönüşümü, 640px net çözünürlük ve tam 32-bit ARGB_8888
- * renk çözme ile metin/kamera bulanıklığını ortadan kaldırır.
- */
 object ImageProxyUtils {
 
-    private const val MAX_UPLOAD_WIDTH = 640
-    private const val JPEG_UPLOAD_QUALITY = 86
+    private const val MAX_UPLOAD_WIDTH = 480
+    private const val JPEG_UPLOAD_QUALITY = 72
 
     fun imageProxyToJpegBytes(imageProxy: ImageProxy, mirrorFrontCamera: Boolean = true): ByteArray {
         val rawBitmap = imageProxy.toBitmap()
@@ -59,8 +55,7 @@ object ImageProxyUtils {
         return try {
             val decoded = Base64.decode(base64Jpeg, Base64.DEFAULT)
             val options = BitmapFactory.Options().apply {
-                // Tam 32-bit keskin renk derinliği ve yoğunluk ölçekleme bulanıklığını kapatma
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inPreferredConfig = Bitmap.Config.RGB_565
                 inScaled = false
             }
             BitmapFactory.decodeByteArray(decoded, 0, decoded.size, options)

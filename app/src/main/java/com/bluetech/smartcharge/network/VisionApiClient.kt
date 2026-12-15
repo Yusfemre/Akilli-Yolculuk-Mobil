@@ -9,9 +9,6 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
-/**
- * Ana Ekranda kaydedilen yerel ağ IP/Port adresine göre dinamik Retrofit istemcisi sağlar.
- */
 object VisionApiClient {
 
     private var cachedBaseUrl: String? = null

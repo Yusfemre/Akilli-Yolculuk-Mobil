@@ -22,14 +22,6 @@ data class BonusEligibility(
     val todayUsedCount: Int
 )
 
-/**
- * Bluetech cüzdan bakiyesi, geçmiş şarj kayıtları ve suistimal önleme (Anti-Fraud)
- * ticari güvenlik kurallarını kalıcı olarak yöneten sınıf:
- * 1) Tek kullanımlık BT232 OCPP istasyon eşleştirme kodu (evden sahte şarjı engeller),
- * 2) Mola ödülleri arası 4 saat bekleme süresi (Cooldown),
- * 3) Günlük maksimum 2 ödüllü mola sınırı (maks. 4.0 kWh / gün),
- * 4) Sonraki >=20 kWh ücretli Bluetech şarjında indirim kredisi modeli.
- */
 class AppPreferences(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -48,6 +40,24 @@ class AppPreferences(context: Context) {
         return prefs.getFloat(KEY_BONUS_KWH, 0.0f).toDouble()
     }
 
+    fun getSelectedVehicle(): EvVehicleProfile {
+        val savedId = prefs.getString(KEY_SELECTED_VEHICLE_ID, BluetechCatalog.vehicles.first().id)
+        return BluetechCatalog.vehicles.firstOrNull { it.id == savedId }
+            ?: BluetechCatalog.vehicles.first()
+    }
+
+    fun saveSelectedVehicle(vehicleId: String) {
+        prefs.edit().putString(KEY_SELECTED_VEHICLE_ID, vehicleId).apply()
+    }
+
+    fun getLastAttentionScore(): Int {
+        return prefs.getInt(KEY_LAST_ATTENTION_SCORE, 96)
+    }
+
+    fun saveLastAttentionScore(score: Int) {
+        prefs.edit().putInt(KEY_LAST_ATTENTION_SCORE, score.coerceIn(45, 100)).apply()
+    }
+
     fun isPresentationDemoEnabled(): Boolean {
         return prefs.getBoolean(KEY_DEMO_MODE, false)
     }
@@ -56,9 +66,6 @@ class AppPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_DEMO_MODE, enabled).apply()
     }
 
-    /**
-     * Fiziksel Bluetech BT232 ünite ekranında beliren tek kullanımlık 4 haneli OCPP eşleştirme kodunu üretir.
-     */
     fun generateSingleUseStationCode(): String {
         val code = Random.nextInt(1000, 9999).toString()
         prefs.edit()
@@ -68,9 +75,6 @@ class AppPreferences(context: Context) {
         return code
     }
 
-    /**
-     * Girilen istasyon kodunu doğrular ve tek kullanımlık olarak tüketir (aynı kod tekrar kullanılamaz).
-     */
     fun verifyAndConsumeStationCode(inputCode: String): Boolean {
         val expected = prefs.getString(KEY_ACTIVE_OTP_CODE, null) ?: return false
         val alreadyConsumed = prefs.getBoolean(KEY_OTP_CONSUMED, true)
@@ -81,9 +85,6 @@ class AppPreferences(context: Context) {
         return true
     }
 
-    /**
-     * Kullanıcının şu an yeni bir +2.0 kWh mola bonusu kazanmaya uygun olup olmadığını kontrol eder.
-     */
     fun checkBonusEligibility(): BonusEligibility {
         val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val storedDay = prefs.getString(KEY_DAILY_DATE, "") ?: ""
@@ -125,7 +126,7 @@ class AppPreferences(context: Context) {
         return BonusEligibility(
             isEligible = true,
             statusBadgeText = "Mola Ödülü Hakkı Açık ($todayCount/$MAX_DAILY_SESSIONS)",
-            detailMessage = "Doğrulanmış BT232 DC şarj oturumunda 5/5 egzersiz ile +2.0 kWh kazanabilirsiniz.",
+            detailMessage = "Doğrulanmış DC şarj oturumunda 5/5 egzersiz ile +2.0 kWh kazanabilirsiniz.",
             todayUsedCount = todayCount
         )
     }
@@ -137,14 +138,17 @@ class AppPreferences(context: Context) {
             val array = JSONArray(rawJson)
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
-                records.add(
-                    ChargeHistoryRecord(
-                        stationName = obj.optString("station", "Bluetech BT232 (120 kW DC)"),
-                        dateTimeText = obj.optString("date", ""),
-                        bonusKwh = obj.optDouble("bonus", 2.0),
-                        sessionCode = obj.optString("session_code", "")
+                val bonus = obj.optDouble("bonus", 2.0)
+                if (bonus > 0.0) {
+                    records.add(
+                        ChargeHistoryRecord(
+                            stationName = obj.optString("station", "Bluetech BT232 (120 kW DC)"),
+                            dateTimeText = obj.optString("date", ""),
+                            bonusKwh = bonus,
+                            sessionCode = obj.optString("session_code", "")
+                        )
                     )
-                )
+                }
             }
         } catch (_: Exception) {
         }
@@ -186,53 +190,6 @@ class AppPreferences(context: Context) {
         return newBalance
     }
 
-    /**
-     * En az 20 kWh ücretli şarj işleminde cüzdandaki birikmiş hediye kWh kredisini faturadan mahsup eder.
-     * Döndürülen Pair: (kullanılanKrediKwh, kalanYeniBakiyeKwh)
-     */
-    fun redeemBonusOnPaidCharge(totalChargeKwh: Double, dateTimeText: String): Pair<Double, Double> {
-        val currentBalance = getBonusBalance()
-        if (totalChargeKwh < 20.0 || currentBalance <= 0.0) {
-            return Pair(0.0, currentBalance)
-        }
-
-        // Tek faturada en fazla 4.0 kWh veya mevcut bakiye kadar indirim uygulanır
-        val usedCredit = minOf(currentBalance, 4.0)
-        val newBalance = (currentBalance - usedCredit).coerceAtLeast(0.0)
-        val invoiceCode = "INV-${Random.nextInt(1000, 9999)}"
-
-        val currentList = getChargeHistory().toMutableList()
-        currentList.add(
-            0,
-            ChargeHistoryRecord(
-                stationName = String.format(Locale.US, "BT232 Şarj Ödemesi (%.0f kWh)", totalChargeKwh),
-                dateTimeText = dateTimeText,
-                bonusKwh = -usedCredit,
-                sessionCode = invoiceCode
-            )
-        )
-
-        val array = JSONArray()
-        for (item in currentList) {
-            val obj = JSONObject()
-            obj.put("station", item.stationName)
-            obj.put("date", item.dateTimeText)
-            obj.put("bonus", item.bonusKwh)
-            obj.put("session_code", item.sessionCode)
-            array.put(obj)
-        }
-
-        prefs.edit()
-            .putFloat(KEY_BONUS_KWH, newBalance.toFloat())
-            .putString(KEY_HISTORY_JSON, array.toString())
-            .apply()
-
-        return Pair(usedCredit, newBalance)
-    }
-
-    /**
-     * Hocaya sunum sırasında bekleme süresini ve günlük sayacı sıfırlayarak yeni yolculuk simüle eder.
-     */
     fun resetCooldownAndDailyLimitForDemo() {
         prefs.edit()
             .remove(KEY_LAST_BONUS_EPOCH_MS)
@@ -241,9 +198,12 @@ class AppPreferences(context: Context) {
             .apply()
     }
 
-    /**
-     * Sunum öncesi cüzdanı ve geçmişi sıfırdan (0.0 kWh) başlatmak için yardımcı metod.
-     */
+    fun clearHistoryOnly() {
+        prefs.edit()
+            .putString(KEY_HISTORY_JSON, "[]")
+            .apply()
+    }
+
     fun resetWalletAndHistoryForDemo() {
         prefs.edit()
             .putFloat(KEY_BONUS_KWH, 0.0f)
@@ -265,9 +225,11 @@ class AppPreferences(context: Context) {
         private const val KEY_LAST_BONUS_EPOCH_MS = "last_bonus_epoch_ms"
         private const val KEY_DAILY_DATE = "daily_bonus_date"
         private const val KEY_DAILY_COUNT = "daily_bonus_count"
+        private const val KEY_SELECTED_VEHICLE_ID = "selected_vehicle_id"
+        private const val KEY_LAST_ATTENTION_SCORE = "last_attention_score"
 
         const val MAX_DAILY_SESSIONS = 2
-        const val COOLDOWN_DURATION_MS = 4L * 60L * 60L * 1000L // 4 Saat
+        const val COOLDOWN_DURATION_MS = 4L * 60L * 60L * 1000L
         const val DEFAULT_SERVER_URL = "http://192.168.1.35:8000"
 
         fun normalizeUrl(rawUrl: String): String {
