@@ -25,7 +25,7 @@ import com.bluetech.smartcharge.data.AppPreferences
 import com.bluetech.smartcharge.databinding.ActivityStretchCoachBinding
 import com.bluetech.smartcharge.network.AnalyzeResponse
 import com.bluetech.smartcharge.network.ImageProxyUtils
-import com.bluetech.smartcharge.network.VisionApiClient
+import com.bluetech.smartcharge.vision.LocalVisionEngine
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -304,8 +304,8 @@ class StretchCoachActivity : AppCompatActivity() {
         lastFrameSentAtMs = now
         val shouldReset = needsInitialCounterReset.get()
 
-        val jpegBytes = try {
-            ImageProxyUtils.imageProxyToJpegBytes(
+        val frameBitmap = try {
+            ImageProxyUtils.imageProxyToBitmap(
                 imageProxy = imageProxy,
                 mirrorFrontCamera = isUsingFrontCamera
             )
@@ -315,39 +315,29 @@ class StretchCoachActivity : AppCompatActivity() {
             imageProxy.close()
         }
 
-        if (jpegBytes == null) {
+        if (frameBitmap == null) {
             isFrameInFlight.set(false)
             return
         }
 
-        val serverUrl = appPreferences.getServerUrl()
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch(Dispatchers.Default) {
             try {
-                val response = VisionApiClient.sendFrame(
-                    baseUrl = serverUrl,
-                    jpegBytes = jpegBytes,
+                val result = LocalVisionEngine.analyzeFrame(
+                    context = applicationContext,
+                    frame = frameBitmap,
                     mode = MODE_STRETCH,
                     resetCounter = shouldReset
                 )
 
-                if (response.isSuccessful) {
-                    if (shouldReset) {
-                        needsInitialCounterReset.set(false)
-                    }
-                    val body = response.body()
-                    if (body != null) {
-                        val decodedBitmap = withContext(Dispatchers.Default) {
-                            ImageProxyUtils.decodeBase64ToBitmap(body.annotatedImage)
-                        }
-                        withContext(Dispatchers.Main) {
-                            if (!isFinishing && !isDestroyed && !isExerciseCompleted.get()) {
-                                if (decodedBitmap != null) {
-                                    binding.ivAnnotatedStretch.visibility = View.VISIBLE
-                                    binding.ivAnnotatedStretch.setImageBitmap(decodedBitmap)
-                                }
-                                handleStretchResponse(body)
-                            }
-                        }
+                if (shouldReset) {
+                    needsInitialCounterReset.set(false)
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed && !isExerciseCompleted.get()) {
+                        binding.ivAnnotatedStretch.visibility = View.VISIBLE
+                        binding.ivAnnotatedStretch.setImageBitmap(result.annotatedBitmap)
+                        handleStretchResponse(result.response)
                     }
                 }
             } catch (_: Exception) {
@@ -355,7 +345,7 @@ class StretchCoachActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed && !isExerciseCompleted.get()) {
                         binding.ivAnnotatedStretch.visibility = View.GONE
                         binding.tvLiveCoachInstruction.text =
-                            "AI Görüntü Servisine bağlanılıyor..."
+                            "AI Görüntü Motoru hazırlanıyor..."
                     }
                 }
             } finally {
@@ -463,7 +453,7 @@ class StretchCoachActivity : AppCompatActivity() {
         private const val BONUS_REWARD_KWH = 2.0
         private const val START_BATTERY_SOC = 35
         private const val TARGET_BATTERY_SOC = 80
-        private const val FRAME_INTERVAL_MS = 150L
+        private const val FRAME_INTERVAL_MS = 60L
         private const val STATION_POWER_KW = 120
         private const val STATION_DISPLAY_NAME = "Bluetech BT232 - 120 kW DC (Soket 1)"
         const val EXTRA_STATION_VERIFIED = "extra_station_verified"

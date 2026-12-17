@@ -139,7 +139,7 @@ class AppPreferences(context: Context) {
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
                 val bonus = obj.optDouble("bonus", 2.0)
-                if (bonus > 0.0) {
+                if (bonus != 0.0) {
                     records.add(
                         ChargeHistoryRecord(
                             stationName = obj.optString("station", "Bluetech BT232 (120 kW DC)"),
@@ -188,6 +188,42 @@ class AppPreferences(context: Context) {
             .apply()
 
         return newBalance
+    }
+
+    fun spendBonusKwh(usedKwh: Double, dateTimeText: String): Boolean {
+        val currentBalance = getBonusBalance()
+        if (usedKwh <= 0.0 || currentBalance + 1e-4 < usedKwh) {
+            return false
+        }
+
+        val newBalance = (currentBalance - usedKwh).coerceAtLeast(0.0)
+        val currentList = getChargeHistory().toMutableList()
+        currentList.add(
+            0,
+            ChargeHistoryRecord(
+                stationName = "BT232 Şarj İndirimi Kullanımı",
+                dateTimeText = dateTimeText,
+                bonusKwh = -usedKwh,
+                sessionCode = ""
+            )
+        )
+
+        val array = JSONArray()
+        for (item in currentList) {
+            val obj = JSONObject()
+            obj.put("station", item.stationName)
+            obj.put("date", item.dateTimeText)
+            obj.put("bonus", item.bonusKwh)
+            obj.put("session_code", item.sessionCode)
+            array.put(obj)
+        }
+
+        prefs.edit()
+            .putFloat(KEY_BONUS_KWH, newBalance.toFloat())
+            .putString(KEY_HISTORY_JSON, array.toString())
+            .apply()
+
+        return true
     }
 
     fun resetCooldownAndDailyLimitForDemo() {

@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -14,16 +15,20 @@ import com.bluetech.smartcharge.data.BluetechCatalog
 import com.bluetech.smartcharge.data.ChargerFinder
 import com.bluetech.smartcharge.databinding.ActivityMainBinding
 import com.bluetech.smartcharge.databinding.BottomSheetVehiclePickerBinding
+import com.bluetech.smartcharge.databinding.DialogRedeemBonusBinding
 import com.bluetech.smartcharge.databinding.DialogServerSettingsBinding
 import com.bluetech.smartcharge.databinding.ItemChargeHistoryBinding
 import com.bluetech.smartcharge.databinding.ItemVehiclePickerCardBinding
 import com.bluetech.smartcharge.network.VehiclePhotoLoader
 import com.bluetech.smartcharge.network.VisionApiClient
+import com.bluetech.smartcharge.vision.ModelAssetManager
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -63,8 +68,8 @@ class MainActivity : AppCompatActivity() {
                 if (item.itemId == R.id.nav_wallet) View.VISIBLE else View.GONE
 
             binding.tvHeaderSubtitle.text = when (item.itemId) {
-                R.id.nav_cockpit -> "Akıllı Sürüş & Araç Kokpiti"
-                R.id.nav_stations -> "Yakındaki Gerçek Şarj Noktaları"
+                R.id.nav_cockpit -> "Akıllı Sürüş & Şarj Molası Asistanı"
+                R.id.nav_stations -> "Şarj Planlayıcı & İstasyon Arama"
                 R.id.nav_wallet -> "Bluetech Enerji Cüzdanı & Geçmiş"
                 else -> "Akıllı Sürüş & Şarj Molası Asistanı"
             }
@@ -91,14 +96,39 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, DrivingActivity::class.java))
         }
 
-        binding.btnQuickFindChargers.setOnClickListener {
-            ChargerFinder.openNearbyChargers(this)
-        }
-        binding.cardQuickNearestStation.setOnClickListener {
-            ChargerFinder.openNearbyChargers(this)
-        }
         binding.btnFindNearbyChargers.setOnClickListener {
-            ChargerFinder.openNearbyChargers(this)
+            ChargerFinder.openNearbyChargers(this, dcFastOnly = true)
+        }
+        binding.btnSearchTrugo.setOnClickListener {
+            ChargerFinder.openQuery(this, "Trugo şarj istasyonu")
+        }
+        binding.btnSearchZes.setOnClickListener {
+            ChargerFinder.openQuery(this, "ZES şarj istasyonu")
+        }
+        binding.btnSearchEsarj.setOnClickListener {
+            ChargerFinder.openQuery(this, "Eşarj şarj istasyonu")
+        }
+        binding.btnSearchAksa.setOnClickListener {
+            ChargerFinder.openQuery(this, "Aksa Şarj istasyonu")
+        }
+        binding.btnStartDirectReservation.setOnClickListener {
+            startActivity(Intent(this, ReservationActivity::class.java))
+        }
+
+        binding.seekCurrentSoc.setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    updateChargingCalculator()
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            }
+        )
+
+        binding.btnUseBonus.setOnClickListener {
+            showUseBonusDialog()
         }
 
         binding.btnClearHistory.setOnClickListener {
@@ -182,10 +212,13 @@ class MainActivity : AppCompatActivity() {
         )
         binding.tvCockpitKwhStat.text = String.format(Locale.US, "%.1f kWh", balance)
         binding.tvCockpitRangeStat.text = "+$estimatedKm km"
+        updateChargingCalculator()
 
+        val completedExercises = history.count { it.bonusKwh > 0.0 }
         binding.tvBonusBalance.text = String.format(Locale.US, "%.1f kWh", balance)
         binding.tvEstimatedRange.text = "+$estimatedKm km"
-        binding.tvTotalSessions.text = "${history.size} Egzersiz"
+        binding.tvTotalSessions.text = "$completedExercises Egzersiz"
+        binding.btnUseBonus.alpha = if (balance >= 0.1) 1.0f else 0.55f
 
         val badgeColorRes = if (eligibility.isEligible) {
             R.color.status_safe_green
@@ -210,16 +243,117 @@ class MainActivity : AppCompatActivity() {
                     false
                 )
                 itemBinding.tvHistoryStation.text = record.stationName
-                val sessionTag = if (record.sessionCode.isNotBlank()) " • #${record.sessionCode}" else ""
-                itemBinding.tvHistoryDate.text = "${record.dateTimeText}$sessionTag • 5/5 Egzersiz"
-                itemBinding.tvHistoryReward.text =
-                    String.format(Locale.US, "+%.1f kWh", record.bonusKwh)
-                itemBinding.tvHistoryReward.setTextColor(
-                    ContextCompat.getColor(this, R.color.status_safe_green)
-                )
+                if (record.bonusKwh >= 0.0) {
+                    val sessionTag = if (record.sessionCode.isNotBlank()) " • #${record.sessionCode}" else ""
+                    itemBinding.tvHistoryDate.text = "${record.dateTimeText}$sessionTag • 5/5 Egzersiz"
+                    itemBinding.tvHistoryReward.text =
+                        String.format(Locale.US, "+%.1f kWh", record.bonusKwh)
+                    itemBinding.tvHistoryReward.setTextColor(
+                        ContextCompat.getColor(this, R.color.status_safe_green)
+                    )
+                } else {
+                    itemBinding.tvHistoryDate.text = "${record.dateTimeText} • Şarjdan Düşüldü"
+                    itemBinding.tvHistoryReward.text =
+                        String.format(Locale.US, "%.1f kWh", record.bonusKwh)
+                    itemBinding.tvHistoryReward.setTextColor(
+                        ContextCompat.getColor(this, R.color.bluetech_electric_blue)
+                    )
+                }
                 binding.containerHistoryList.addView(itemBinding.root)
             }
         }
+    }
+
+    private fun updateChargingCalculator() {
+        val vehicle = appPreferences.getSelectedVehicle()
+        val currentSoc = (binding.seekCurrentSoc.progress + 10).coerceIn(10, 75)
+        val targetSoc = 80
+        val addedKwh = vehicle.batteryCapacityKwh * (targetSoc - currentSoc) / 100.0
+        val avgPowerKw = minOf(120, vehicle.maxDcPowerKw) * 0.90
+        val durationMin = ((addedKwh / avgPowerKw) * 60.0).roundToInt().coerceAtLeast(1)
+        val addedKm = (addedKwh * vehicle.kmPerKwh).roundToInt()
+
+        binding.tvCalcTitle.text = "DC Şarj Planlayıcı • ${vehicle.shortName}"
+        binding.tvCalcSocLabel.text =
+            "Mevcut Batarya: %$currentSoc → Hedef: %$targetSoc (BT232 120 kW)"
+        binding.tvCalcDuration.text = "~$durationMin dk"
+        binding.tvCalcEnergy.text = String.format(Locale.US, "+%.1f kWh", addedKwh)
+        binding.tvCalcRange.text = "+$addedKm km"
+    }
+
+    private fun showUseBonusDialog() {
+        val balance = appPreferences.getBonusBalance()
+        if (balance < 0.1) {
+            Toast.makeText(
+                this,
+                "Kullanılabilir bonus bakiyeniz bulunmuyor. Önce şarj molası egzersizi tamamlayın.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val dialogBinding = DialogRedeemBonusBinding.inflate(layoutInflater)
+        val stepAmount = minOf(2.0, balance)
+        dialogBinding.tvRedeemBalanceInfo.text =
+            String.format(Locale.US, "Kullanılabilir Bakiye: %.1f kWh", balance)
+        dialogBinding.rbRedeemTwoKwh.text =
+            String.format(Locale.US, "%.1f kWh Bonus Kullan", stepAmount)
+
+        if (balance > 2.05) {
+            dialogBinding.rbRedeemAllKwh.visibility = View.VISIBLE
+            dialogBinding.rbRedeemAllKwh.text =
+                String.format(Locale.US, "Tüm Bakiyeyi Kullan (%.1f kWh)", balance)
+        } else {
+            dialogBinding.rbRedeemAllKwh.visibility = View.GONE
+        }
+
+        fun selectedAmount(): Double {
+            return if (dialogBinding.rbRedeemAllKwh.isChecked && balance > 2.05) {
+                balance
+            } else {
+                stepAmount
+            }
+        }
+
+        fun updateSummary() {
+            val used = selectedAmount()
+            val remaining = (balance - used).coerceAtLeast(0.0)
+            dialogBinding.tvRedeemAfterInfo.text = String.format(
+                Locale.US,
+                "Şarj işleminden %.1f kWh düşülecek • Kalan Bakiye: %.1f kWh",
+                used,
+                remaining
+            )
+        }
+
+        updateSummary()
+        dialogBinding.rgRedeemAmount.setOnCheckedChangeListener { _, _ ->
+            updateSummary()
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(dialogBinding.root)
+            .create()
+
+        dialogBinding.btnCancelRedeem.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialogBinding.btnConfirmRedeem.setOnClickListener {
+            val used = selectedAmount()
+            val timestamp = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date())
+            if (appPreferences.spendBonusKwh(used, timestamp)) {
+                dialog.dismiss()
+                refreshAllTabs()
+                Toast.makeText(
+                    this,
+                    String.format(Locale.US, "%.1f kWh bonus şarj işleminde kullanıldı.", used),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+        dialog.show()
     }
 
     private fun showSystemSettingsDialog() {
@@ -325,16 +459,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun verifyServerSilently() {
-        val baseUrl = appPreferences.getServerUrl()
-        updateConnectionBadge("Kontrol...", R.color.status_warning_amber)
+        if (ModelAssetManager.areAllModelsReady(applicationContext)) {
+            updateConnectionBadge("Asistan Hazır", R.color.status_safe_green)
+            return
+        }
+        updateConnectionBadge("AI Hazırlanıyor", R.color.status_warning_amber)
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                checkHealthWithRetrofit(baseUrl)
+            val ready = withContext(Dispatchers.IO) {
+                ModelAssetManager.preloadAllModels(applicationContext)
             }
-            if (result.first) {
+            if (ready) {
                 updateConnectionBadge("Asistan Hazır", R.color.status_safe_green)
             } else {
-                updateConnectionBadge("Çevrimdışı", R.color.status_danger_red)
+                updateConnectionBadge("İnternet Gerekli", R.color.status_warning_amber)
             }
         }
     }

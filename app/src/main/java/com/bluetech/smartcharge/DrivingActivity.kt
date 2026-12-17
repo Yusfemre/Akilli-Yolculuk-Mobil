@@ -32,7 +32,7 @@ import com.bluetech.smartcharge.data.AppPreferences
 import com.bluetech.smartcharge.databinding.ActivityDrivingBinding
 import com.bluetech.smartcharge.network.AnalyzeResponse
 import com.bluetech.smartcharge.network.ImageProxyUtils
-import com.bluetech.smartcharge.network.VisionApiClient
+import com.bluetech.smartcharge.vision.LocalVisionEngine
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -351,8 +351,8 @@ class DrivingActivity : AppCompatActivity() {
             false
         }
 
-        val jpegBytes = try {
-            ImageProxyUtils.imageProxyToJpegBytes(
+        val frameBitmap = try {
+            ImageProxyUtils.imageProxyToBitmap(
                 imageProxy = imageProxy,
                 mirrorFrontCamera = isUsingFrontCamera
             )
@@ -362,47 +362,32 @@ class DrivingActivity : AppCompatActivity() {
             imageProxy.close()
         }
 
-        if (jpegBytes == null) {
+        if (frameBitmap == null) {
             isFrameInFlight.set(false)
             return
         }
 
-        val serverUrl = appPreferences.getServerUrl()
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch(Dispatchers.Default) {
             try {
-                val response = VisionApiClient.sendFrame(
-                    baseUrl = serverUrl,
-                    jpegBytes = jpegBytes,
+                val result = LocalVisionEngine.analyzeFrame(
+                    context = applicationContext,
+                    frame = frameBitmap,
                     mode = requestMode,
                     resetCounter = resetFlag
                 )
 
-                if (response.isSuccessful) {
-                    val body = response.body()
-                    if (body != null) {
-                        val decodedBitmap = withContext(Dispatchers.Default) {
-                            ImageProxyUtils.decodeBase64ToBitmap(body.annotatedImage)
-                        }
-                        withContext(Dispatchers.Main) {
-                            if (!isFinishing && !isDestroyed && !isReservationCompleted) {
-                                if (decodedBitmap != null) {
-                                    binding.ivAnnotatedFrame.visibility = View.VISIBLE
-                                    binding.ivAnnotatedFrame.setImageBitmap(decodedBitmap)
-                                }
-                                handleAnalyzeResponse(requestMode, body)
-                            }
-                        }
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        binding.tvActiveMode.text = "AI Servisi yanıt vermiyor (${response.code()})"
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed && !isReservationCompleted) {
+                        binding.ivAnnotatedFrame.visibility = View.VISIBLE
+                        binding.ivAnnotatedFrame.setImageBitmap(result.annotatedBitmap)
+                        handleAnalyzeResponse(requestMode, result.response)
                     }
                 }
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
                     if (!isFinishing && !isDestroyed) {
                         binding.ivAnnotatedFrame.visibility = View.GONE
-                        binding.tvActiveMode.text = "AI Görüntü Servisine Bağlanılıyor..."
+                        binding.tvActiveMode.text = "AI Görüntü Motoru Hazırlanıyor..."
                     }
                 }
             } finally {
@@ -645,7 +630,7 @@ class DrivingActivity : AppCompatActivity() {
     companion object {
         private const val MODE_DRIVING = "DRIVING"
         private const val MODE_GESTURE = "GESTURE"
-        private const val FRAME_INTERVAL_MS = 150L
+        private const val FRAME_INTERVAL_MS = 60L
         private const val OVERLAY_TIMEOUT_MS = 10_000L
     }
 }

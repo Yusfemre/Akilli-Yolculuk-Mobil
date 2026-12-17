@@ -12,6 +12,45 @@ object ImageProxyUtils {
     private const val MAX_UPLOAD_WIDTH = 480
     private const val JPEG_UPLOAD_QUALITY = 72
 
+    fun imageProxyToBitmap(imageProxy: ImageProxy, mirrorFrontCamera: Boolean = true): Bitmap {
+        val rawBitmap = imageProxy.toBitmap()
+        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
+
+        val rotatedWidth = if (rotationDegrees % 180 != 0) rawBitmap.height else rawBitmap.width
+        val scale = if (rotatedWidth > MAX_UPLOAD_WIDTH) {
+            MAX_UPLOAD_WIDTH.toFloat() / rotatedWidth.toFloat()
+        } else {
+            1f
+        }
+
+        val matrix = Matrix().apply {
+            if (rotationDegrees != 0) {
+                postRotate(rotationDegrees.toFloat())
+            }
+            val sx = if (mirrorFrontCamera) -scale else scale
+            postScale(sx, scale)
+        }
+
+        val transformed = Bitmap.createBitmap(
+            rawBitmap,
+            0,
+            0,
+            rawBitmap.width,
+            rawBitmap.height,
+            matrix,
+            true
+        )
+        if (transformed != rawBitmap) {
+            rawBitmap.recycle()
+        }
+
+        val mutableArgb = transformed.copy(Bitmap.Config.ARGB_8888, true)
+        if (mutableArgb != transformed) {
+            transformed.recycle()
+        }
+        return mutableArgb
+    }
+
     fun imageProxyToJpegBytes(imageProxy: ImageProxy, mirrorFrontCamera: Boolean = true): ByteArray {
         val rawBitmap = imageProxy.toBitmap()
         val rotationDegrees = imageProxy.imageInfo.rotationDegrees

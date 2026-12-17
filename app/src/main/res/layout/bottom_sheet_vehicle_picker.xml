@@ -25,7 +25,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
-        android:text="Seçtiğiniz elektrikli araç modeli canlı şasi simülasyonuyla kokpite yüklenir; menzil ve şarj gücü araca göre hesaplanır."
+        android:text="Seçtiğiniz elektrikli araç modeli ana sayfaya yüklenir; şarj süresi ve menzil hesabı bu araca göre yapılır."
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
 
