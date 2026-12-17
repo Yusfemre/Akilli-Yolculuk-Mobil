@@ -8,9 +8,6 @@ import com.bluetech.smartcharge.databinding.ActivitySplashBinding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Bluetech Charge kurumsal açılış ekranı.
- */
 class SplashActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySplashBinding

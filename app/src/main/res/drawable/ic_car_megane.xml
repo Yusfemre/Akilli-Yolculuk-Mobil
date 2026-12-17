@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="130dp"
+    android:viewportWidth="320"
+    android:viewportHeight="130">
+
+    <!-- Zemin Sıcak Altın / Mavi Yansıma ve Gölge -->
+    <path
+        android:fillColor="#24E5B85B"
+        android:pathData="M24,118 a138,8 0 1,0 276,0 a138,8 0 1,0 -276,0" />
+    <path
+        android:fillColor="#AA040812"
+        android:pathData="M42,118 a118,5 0 1,0 236,0 a118,5 0 1,0 -236,0" />
+
+    <!-- Ön LED Far Huzmesi ve ADAS Sensör Dalgaları -->
+    <path
+        android:fillColor="#249BE8FF"
+        android:pathData="M26,64 L2,57 L2,84 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M17,62 Q9,72 17,82 M10,57 Q0,72 10,87"
+        android:strokeWidth="1.5"
+        android:strokeColor="#5500D4FF" />
+
+    <!-- Renault Megane E-Tech Gövdesi (Rafale Antrasit Metalik) -->
+    <path
+        android:fillColor="#546782"
+        android:pathData="M30,97 L25,82 L28,60 Q34,53 58,50 L103,46 L146,25 C182,23 224,24 260,28 L280,30 L292,51 Q297,57 296,81 L286,98 L30,98 Z" />
+
+    <!-- Omuz Çizgisi Metalik Yansıma -->
+    <path
+        android:fillColor="#44A8C0E0"
+        android:pathData="M30,60 Q36,53 60,50 L292,51 L294,63 L30,65 Z" />
+
+    <!-- Alt Gövde Koyu Antrasit Gölge -->
+    <path
+        android:fillColor="#2B374B"
+        android:pathData="M28,76 L295,74 L294,88 L286,98 L30,98 Z" />
+
+    <!-- Çift Renk (Two-Tone) Parlak Siyah Yüzen Tavan -->
+    <path
+        android:fillColor="#0D1320"
+        android:pathData="M103,46 L146,25 C182,23 224,24 260,28 L280,30 L287,44 L103,46 Z" />
+
+    <!-- Daralan Sportif Yan Camlar ve Sıcak Altın Tavan Çıtası -->
+    <path
+        android:fillColor="#132544"
+        android:pathData="M111,45 L149,28 C182,27 220,28 256,31 L271,44 L111,45 Z" />
+    <path
+        android:fillColor="#24FFFFFF"
+        android:pathData="M132,45 L153,28 L168,28 L147,45 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M109,45 L148,27 L262,30"
+        android:strokeWidth="2.1"
+        android:strokeColor="#E5B85B" />
+
+    <!-- Çamurluk Kemerleri ve Iconic Altın F1 Ön Tampon Bıçağı -->
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M50,98 a26,26 0 0,1 52,0 Z M220,98 a26,26 0 0,1 52,0 Z" />
+    <path
+        android:fillColor="#E5B85B"
+        android:pathData="M26,90 L52,90 L52,93.2 L26,93.2 Z M110,91 L212,91 L212,92.8 L110,92.8 Z" />
+
+    <!-- Şasi Tabanı Canlı EV Batarya Hücre Göstergesi -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M108,94 L168,94 L168,97.2 L108,97.2 Z" />
+    <path
+        android:fillColor="#26406B"
+        android:pathData="M170,94 L214,94 L214,97.2 L170,97.2 Z" />
+
+    <!-- Ön Kapı Kolu -->
+    <path
+        android:fillColor="#C7D6EA"
+        android:pathData="M158,53 L169,53 L169,55.5 L158,55.5 Z" />
+
+    <!-- Ön Matrix Far + Z-Formlu Diş LED DRL + Arka İnce LED Stop -->
+    <path
+        android:fillColor="#F2FCFF"
+        android:pathData="M27,59 L45,58 L43,62 L27,62.5 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M30,62 L37,71 L30,80"
+        android:strokeWidth="2.3"
+        android:strokeColor="#EEFAFF" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M278,52 L296,52 L296,56.5 L280,56.5 Z" />
+
+    <!-- Ön Tekerlek (76, 96) -->
+    <path
+        android:fillColor="#0A0F1A"
+        android:pathData="M76,96 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path
+        android:fillColor="#3A4C6A"
+        android:pathData="M76,96 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#E5B85B"
+        android:pathData="M81,88 L88,88 L88,96 L81,96 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M76,96 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M76,80 L76,112 M61,91 L91,101 M66,109 L86,83"
+        android:strokeWidth="2.3"
+        android:strokeColor="#D5E3F7" />
+    <path
+        android:fillColor="#101A2E"
+        android:pathData="M76,96 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+
+    <!-- Arka Tekerlek (246, 96) -->
+    <path
+        android:fillColor="#0A0F1A"
+        android:pathData="M246,96 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path
+        android:fillColor="#3A4C6A"
+        android:pathData="M246,96 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#E5B85B"
+        android:pathData="M251,88 L258,88 L258,96 L251,96 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M246,96 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M246,80 L246,112 M231,91 L261,101 M236,109 L256,83"
+        android:strokeWidth="2.3"
+        android:strokeColor="#D5E3F7" />
+    <path
+        android:fillColor="#101A2E"
+        android:pathData="M246,96 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+</vector>

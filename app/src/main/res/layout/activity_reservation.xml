@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <!-- Üst Başlık ve Geri Dönüş -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -44,6 +43,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvReservationSourceSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Temassız Başparmak Onayı Alındı"
@@ -53,7 +53,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Pil ve İşlemci Tasarrufu Durum Rozeti (Kamera Kapalı) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -78,7 +77,6 @@
                 android:textStyle="bold" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Ana Rezerve Edilen İstasyon Kartı: Bluetech BT232 - 120 kW DC - Soket 1 - 15 dk Rezerve -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -118,18 +116,19 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="REZERVE EDİLEN İSTASYON"
+                            android:text="REZERVASYON SİMÜLASYONU (OCPP 1.6J)"
                             android:textColor="@color/bluetech_electric_blue"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvReservedStationTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Bluetech BT232 - 120 kW DC"
                             android:textColor="@color/text_primary"
-                            android:textSize="20sp"
+                            android:textSize="19sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -140,19 +139,19 @@
                     android:layout_marginVertical="16dp"
                     android:background="@color/bluetech_border" />
 
-                <!-- İstasyon Özet Şeridi -->
                 <TextView
+                    android:id="@+id/tvReservedStationSummary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_status_pill"
                     android:gravity="center"
+                    android:paddingHorizontal="10dp"
                     android:paddingVertical="10dp"
                     android:text="Bluetech BT232 • 120 kW DC • Soket 1 • 15 dk Rezerve"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <!-- Detay Satırları -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -168,6 +167,7 @@
                         android:textSize="14sp" />
 
                     <TextView
+                        android:id="@+id/tvReservedSocketType"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Soket 1 (CCS2 DC)"
@@ -191,6 +191,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvReservedStationDistance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="12 km (Dinlenme Tesisi)"
@@ -268,39 +269,9 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_status_pill"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Simüle BT232 Ünite LCD Ekran Kodu:"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvStationOtpPreview"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0.15"
-                        android:text="----"
-                        android:textColor="@color/bluetech_electric_blue"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Şarj Molası Esneme Bonusu ve Suistimal Koruma Durumu Kartı -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardBonusEligibilityInfo"
             android:layout_width="match_parent"
@@ -370,7 +341,7 @@
             android:minHeight="50dp"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp"
-            android:text="Haritada İstasyon Rotasını Aç"
+            android:text="Yakındaki Şarj İstasyonlarını Haritada Aç"
             android:textAllCaps="false"
             android:textColor="@color/bluetech_electric_blue"
             android:textSize="14sp"

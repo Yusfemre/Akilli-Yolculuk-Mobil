@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="130dp"
+    android:viewportWidth="320"
+    android:viewportHeight="130">
+
+    <!-- Zemin Neon Yansıma ve Gölge -->
+    <path
+        android:fillColor="#265CE1FF"
+        android:pathData="M24,118 a138,8 0 1,0 276,0 a138,8 0 1,0 -276,0" />
+    <path
+        android:fillColor="#AA040812"
+        android:pathData="M42,118 a118,5 0 1,0 236,0 a118,5 0 1,0 -236,0" />
+
+    <!-- Ön LED Far Huzmesi ve Autopilot Sensör Dalgaları -->
+    <path
+        android:fillColor="#26A8EEFF"
+        android:pathData="M24,65 L2,58 L2,84 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M17,62 Q9,72 17,82 M10,57 Q0,72 10,87"
+        android:strokeWidth="1.5"
+        android:strokeColor="#5500D4FF" />
+
+    <!-- Tesla Model Y Fastback Coupe-SUV Gövdesi (İnci Beyazı / Quicksilver) -->
+    <path
+        android:fillColor="#DCE7F5"
+        android:pathData="M28,97 Q20,84 23,66 Q29,56 52,51 L92,45 C136,12 208,12 293,50 L298,56 L295,84 L285,98 L28,98 Z" />
+
+    <!-- Üst Tavan İnci Beyazı Parlama -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,60 Q44,53 56,51 L94,45 C136,14 206,14 288,49 L293,54 L34,60 Z" />
+
+    <!-- Alt Kapı Aerodinamik Metalik Gölgelendirme -->
+    <path
+        android:fillColor="#95ABC7"
+        android:pathData="M28,76 L296,72 L294,88 L285,98 L28,98 Z" />
+
+    <!-- Koyu Çamurluk Kemerleri -->
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M50,98 a26,26 0 0,1 52,0 Z" />
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M220,98 a26,26 0 0,1 52,0 Z" />
+
+    <!-- Şasi Tabanı Canlı EV Batarya Hücre Göstergesi -->
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M102,92 L220,92 L220,98 L102,98 Z" />
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M108,93.5 L176,93.5 L176,96.8 L108,96.8 Z" />
+    <path
+        android:fillColor="#26406B"
+        android:pathData="M178,93.5 L214,93.5 L214,96.8 L178,96.8 Z" />
+
+    <!-- Panoramik Koyu Cam Tavan Çizgisi ve Yan Coupe Camlar -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M94,44 C138,14 206,14 274,42"
+        android:strokeWidth="2.8"
+        android:strokeColor="#172336" />
+    <path
+        android:fillColor="#10203A"
+        android:pathData="M102,45 C140,19 204,19 264,44 L102,46 Z" />
+    <path
+        android:fillColor="#28FFFFFF"
+        android:pathData="M128,45 L150,23 L166,23 L144,45 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M175,21 L172,45 M225,26 L222,45"
+        android:strokeWidth="2.4"
+        android:strokeColor="#0D1524" />
+
+    <!-- Siyah Gömme Tesla Kapı Kolları ve Autopilot Çamurluk Kamerası -->
+    <path
+        android:fillColor="#141E30"
+        android:pathData="M154,53 L165,53 L165,55.4 L154,55.4 Z M206,51.5 L217,51.5 L217,54 L206,54 Z M106,56 L114,56 L114,59 L106,59 Z" />
+
+    <!-- Ön Matrix Far ve Arka C-Bıçak Stop -->
+    <path
+        android:fillColor="#F4FDFF"
+        android:pathData="M25,60 L46,57.5 L44,62 L25,63.5 Z" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M280,51 L297,51 L297,56.5 L283,56.5 Z" />
+
+    <!-- Ön Tekerlek — Siyah 20" Induction Türbin Jant + Kırmızı Kaliper -->
+    <path
+        android:fillColor="#0A0F1A"
+        android:pathData="M76,96 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path
+        android:fillColor="#2A3850"
+        android:pathData="M76,96 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M81,88 L88,88 L88,96 L81,96 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M76,96 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M76,80 L76,112 M60,96 L92,96 M65,85 L87,107 M87,85 L65,107"
+        android:strokeWidth="2.2"
+        android:strokeColor="#1B2434" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M76,96 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+
+    <!-- Arka Tekerlek — Siyah 20" Induction Türbin Jant + Kırmızı Kaliper -->
+    <path
+        android:fillColor="#0A0F1A"
+        android:pathData="M246,96 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path
+        android:fillColor="#2A3850"
+        android:pathData="M246,96 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M251,88 L258,88 L258,96 L251,96 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M246,96 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M246,80 L246,112 M230,96 L262,96 M235,85 L257,107 M257,85 L235,107"
+        android:strokeWidth="2.2"
+        android:strokeColor="#1B2434" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M246,96 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

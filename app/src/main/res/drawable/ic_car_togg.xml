@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="130dp"
+    android:viewportWidth="320"
+    android:viewportHeight="130">
+
+    <!-- Zemin Neon Elektrik Mavisi Yansıma ve Gölge -->
+    <path
+        android:fillColor="#2A00A8E8"
+        android:pathData="M24,118 a138,8 0 1,0 276,0 a138,8 0 1,0 -276,0" />
+    <path
+        android:fillColor="#AA040812"
+        android:pathData="M42,118 a118,5 0 1,0 236,0 a118,5 0 1,0 -236,0" />
+
+    <!-- Ön LED Far Huzmesi ve ADAS Sensör Dalgaları -->
+    <path
+        android:fillColor="#268CE8FF"
+        android:pathData="M26,64 L2,56 L2,84 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M18,62 Q10,72 18,82"
+        android:strokeWidth="1.6"
+        android:strokeColor="#6600D4FF" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M11,57 Q1,72 11,87"
+        android:strokeWidth="1.4"
+        android:strokeColor="#3D00D4FF" />
+
+    <!-- Togg T10X Ana SUV Gövdesi (Gemlik Mavisi) -->
+    <path
+        android:fillColor="#0C7BB3"
+        android:pathData="M30,98 L24,88 L25,63 Q27,54 38,52 C58,48 80,45 100,43 L142,20 C180,17 225,18 262,22 L282,24 L276,30 L292,50 Q298,56 298,74 L295,94 L286,99 L30,99 Z" />
+
+    <!-- Üst Omuz Metalik Yansıma Katmanı -->
+    <path
+        android:fillColor="#3835CAFF"
+        android:pathData="M28,60 Q30,53 40,52 C60,48 82,45 102,43 L143,21 C180,18 224,19 262,22 L280,24 L275,29 L290,48 L30,58 Z" />
+
+    <!-- Alt Kapı Koyu Gövde Gölgelendirmesi -->
+    <path
+        android:fillColor="#55042842"
+        android:pathData="M30,76 L296,73 L294,95 L286,99 L30,99 Z" />
+
+    <!-- Koyu Antrasit SUV Çamurluk Kemerleri ve Marşpiyel -->
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M49,98 a27,27 0 0,1 54,0 Z" />
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M219,98 a27,27 0 0,1 54,0 Z" />
+    <path
+        android:fillColor="#0D1524"
+        android:pathData="M101,91 L221,91 L221,99 L101,99 Z" />
+
+    <!-- Şasi Tabanı Canlı EV Batarya Hücre Göstergesi -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M108,94 L182,94 L182,97.5 L108,97.5 Z" />
+    <path
+        android:fillColor="#26406B"
+        android:pathData="M184,94 L214,94 L214,97.5 L184,97.5 Z" />
+
+    <!-- Yan Camlar (SUV Greenhouse) ve B/C Sütunları -->
+    <path
+        android:fillColor="#11223E"
+        android:pathData="M108,43 L145,24 C180,22 220,23 258,26 L275,45 L108,45 Z" />
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M130,45 L152,24 L168,24 L146,45 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M178,23 L175,45 M226,24 L224,45"
+        android:strokeWidth="2.4"
+        android:strokeColor="#0B1322" />
+
+    <!-- Togg İmza Krom Tavan ve D-Sütunu Çıtası -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M105,43 L144,22 C180,20 222,21 261,24 L278,45"
+        android:strokeWidth="2.3"
+        android:strokeColor="#DCE9F8" />
+
+    <!-- Kapı Kolları -->
+    <path
+        android:fillColor="#BCE4FF"
+        android:pathData="M156,53 L167,53 L167,55.5 L156,55.5 Z M208,52 L219,52 L219,54.5 L208,54.5 Z" />
+
+    <!-- Ön Bumerang Matrix LED Far + Alt Dikey DRL + Arka Boydan LED Stop -->
+    <path
+        android:fillColor="#F2FCFF"
+        android:pathData="M25,57 L44,56 L42,60.5 L25,61 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M29,72 L34,83"
+        android:strokeWidth="2.4"
+        android:strokeColor="#E2F8FF" />
+    <path
+        android:fillColor="#FF3D57"
+        android:pathData="M280,52 L297,52 L297,57 L282,57 Z" />
+
+    <!-- Ön Tekerlek (76, 96) -->
+    <path
+        android:fillColor="#0A0F1A"
+        android:pathData="M76,96 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path
+        android:fillColor="#3A4C6A"
+        android:pathData="M76,96 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#00A8E8"
+        android:pathData="M81,88 L88,88 L88,96 L81,96 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M76,96 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M76,80 L76,112 M60,96 L92,96 M65,85 L87,107 M87,85 L65,107"
+        android:strokeWidth="2"
+        android:strokeColor="#D0E0F5" />
+    <path
+        android:fillColor="#101A2E"
+        android:pathData="M76,96 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+
+    <!-- Arka Tekerlek (246, 96) -->
+    <path
+        android:fillColor="#0A0F1A"
+        android:pathData="M246,96 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path
+        android:fillColor="#3A4C6A"
+        android:pathData="M246,96 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#00A8E8"
+        android:pathData="M251,88 L258,88 L258,96 L251,96 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M246,96 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M246,80 L246,112 M230,96 L262,96 M235,85 L257,107 M257,85 L235,107"
+        android:strokeWidth="2"
+        android:strokeColor="#D0E0F5" />
+    <path
+        android:fillColor="#101A2E"
+        android:pathData="M246,96 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+</vector>

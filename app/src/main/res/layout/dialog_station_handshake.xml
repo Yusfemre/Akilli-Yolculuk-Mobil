@@ -33,7 +33,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="BT232 Ünite Doğrulaması"
+                    android:text="BT232 Ünite Ekranı (Simülasyon)"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -41,7 +41,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Uzaktan sahte şarj ve suistimal koruması"
+                    android:text="Fiziksel ünite başı OCPP eşleştirme simülasyonu"
                     android:textColor="@color/bluetech_electric_blue"
                     android:textSize="11sp"
                     android:textStyle="bold" />

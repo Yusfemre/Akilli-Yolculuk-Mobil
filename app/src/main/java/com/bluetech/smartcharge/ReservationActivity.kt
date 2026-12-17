@@ -1,24 +1,18 @@
 package com.bluetech.smartcharge
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.View
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.bluetech.smartcharge.data.AppPreferences
+import com.bluetech.smartcharge.data.ChargerFinder
 import com.bluetech.smartcharge.databinding.ActivityReservationBinding
 import com.bluetech.smartcharge.databinding.DialogStationHandshakeBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Locale
 
-/**
- * Ekran 3: Rezervasyon, İstasyon Varış ve Fiziksel BT232 OCPP Ünite Doğrulama Ekranı.
- * Kullanıcının evden/uzaktan sahte şarj başlatıp şirketi zarara uğratmasını engellemek için
- * fiziksel ünite ekranındaki tek kullanımlık OCPP eşleştirme kodu ve CCS2 kablo el sıkışması zorunludur.
- */
 class ReservationActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReservationBinding
@@ -33,15 +27,14 @@ class ReservationActivity : AppCompatActivity() {
 
         appPreferences = AppPreferences(this)
         activeStationCode = appPreferences.generateSingleUseStationCode()
-        binding.tvStationOtpPreview.text = activeStationCode
 
-        populateDrivingScorecardIfAvailable()
+        populateDrivingSummaryIfAvailable()
         refreshEligibilityBanner()
         setupListeners()
         startFifteenMinuteCountdown()
     }
 
-    private fun populateDrivingScorecardIfAvailable() {
+    private fun populateDrivingSummaryIfAvailable() {
         val fromDriving = intent.getBooleanExtra(EXTRA_FROM_DRIVING, false)
         if (!fromDriving) return
 
@@ -54,7 +47,7 @@ class ReservationActivity : AppCompatActivity() {
             "${durationSec} sn"
         }
         binding.tvDrivingScoreSummary.text =
-            "● Sürüş Karnesi: Dikkat Skoru %$score • Süre: $durationText • Uyarı: $fatigueCount\n" +
+            "● Sürüş Özeti: Dikkat Skoru %$score • Süre: $durationText • Uyarı: $fatigueCount\n" +
                 "(Pil tasarrufu için sürüş kamerası kapatıldı)"
     }
 
@@ -78,10 +71,9 @@ class ReservationActivity : AppCompatActivity() {
         }
 
         binding.btnOpenDirections.setOnClickListener {
-            openStationInMaps()
+            ChargerFinder.openNearbyChargers(this, dcFastOnly = true)
         }
 
-        // Doğrudan egzersize atlamak yerine fiziksel BT232 ünite & CCS2 kablo doğrulama adımını açar
         binding.btnArrivedStartCharge.setOnClickListener {
             showStationHandshakeDialog()
         }
@@ -90,7 +82,7 @@ class ReservationActivity : AppCompatActivity() {
     private fun showStationHandshakeDialog() {
         val dialogBinding = DialogStationHandshakeBinding.inflate(layoutInflater)
         dialogBinding.tvSimulatedLcdHint.text =
-            "Ünite LCD Ekran Simülasyonu: Kodu Aktar ($activeStationCode)"
+            "BT232 Ekran Simülasyonu: Kodu Gör ve Aktar ($activeStationCode)"
 
         dialogBinding.tvSimulatedLcdHint.setOnClickListener {
             dialogBinding.etStationOtpInput.setText(activeStationCode)
@@ -115,7 +107,7 @@ class ReservationActivity : AppCompatActivity() {
             if (!appPreferences.verifyAndConsumeStationCode(enteredOtp)) {
                 dialogBinding.tvHandshakeError.visibility = View.VISIBLE
                 dialogBinding.tvHandshakeError.text =
-                    "Hatalı ünite kodu! Fiziksel BT232 istasyonu başında olduğunuz doğrulanamadı."
+                    "Hatalı ünite kodu! Lütfen BT232 ekranındaki 4 haneli kodu girin."
                 return@setOnClickListener
             }
 
@@ -148,19 +140,6 @@ class ReservationActivity : AppCompatActivity() {
                 binding.tvReservationCountdown.text = "Süre Doldu"
             }
         }.start()
-    }
-
-    private fun openStationInMaps() {
-        try {
-            val geoUri = Uri.parse("geo:0,0?q=Bluetech+DC+Sarj+Istasyonu")
-            startActivity(Intent(Intent.ACTION_VIEW, geoUri))
-        } catch (_: Exception) {
-            Toast.makeText(
-                this,
-                "Cihazda harita uygulaması bulunamadı.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     override fun onDestroy() {

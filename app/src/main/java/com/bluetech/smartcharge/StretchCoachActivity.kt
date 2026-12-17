@@ -40,11 +40,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Ekran 4: 120 kW DC Şarj Konsolu (%35 -> %80) ve Rehberli Canlı AI Esneme Koçu.
- * 4 saatlik mola bekleme kilidi veya günlük 2/2 limit aktifse ödüllü egzersiz başlatılamaz ve
- * kamera açılmaz; yalnızca DC hızlı şarj simülasyonu çalışır.
- */
 class StretchCoachActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityStretchCoachBinding
@@ -90,13 +85,13 @@ class StretchCoachActivity : AppCompatActivity() {
 
         appPreferences = AppPreferences(this)
 
-        // Doğrulanmış fiziksel istasyon OCPP eşleştirmesi olmadan ekranın açılmasını engelle
         val isStationVerified = intent.getBooleanExtra(EXTRA_STATION_VERIFIED, false)
         verifiedSessionCode = intent.getStringExtra(EXTRA_VERIFIED_SESSION_CODE).orEmpty()
+
         if (!isStationVerified || verifiedSessionCode.isBlank()) {
             Toast.makeText(
                 this,
-                "Güvenlik uyarısı: Önce BT232 istasyon ünite eşleştirmesini tamamlayın.",
+                "Güvenlik uyarısı: Önce BT232 ünite eşleştirmesini tamamlayın.",
                 Toast.LENGTH_LONG
             ).show()
             finish()
@@ -110,7 +105,6 @@ class StretchCoachActivity : AppCompatActivity() {
 
         val eligibility = appPreferences.checkBonusEligibility()
         if (!eligibility.isEligible) {
-            // Suistimal koruması aktif: Egzersiz Başlat butonunu ve kamerayı tamamen kilitle
             showProtectionLockedState(eligibility.statusBadgeText, eligibility.detailMessage)
         } else {
             checkPermissionAndStartCamera()
@@ -128,7 +122,7 @@ class StretchCoachActivity : AppCompatActivity() {
         binding.cardProtectionLockOverlay.visibility = View.VISIBLE
         binding.tvLockBadgeStatus.text = statusBadge
         binding.tvLockReasonMessage.text =
-            "$detailMessage\n\nAracınızın 120 kW DC yüksek hızlı şarj işlemi üst panelde güvenle devam etmektedir."
+            "$detailMessage\n\nAracınızın 120 kW DC şarj simülasyonu üst konsolda devam etmektedir."
     }
 
     private fun initToneGenerator() {
@@ -177,23 +171,49 @@ class StretchCoachActivity : AppCompatActivity() {
     }
 
     private fun startDcChargingSimulation() {
+        val selectedVehicle = appPreferences.getSelectedVehicle()
+        val shortVehicleName = selectedVehicle.shortName
+        val peakKw = minOf(STATION_POWER_KW, selectedVehicle.maxDcPowerKw)
+        binding.tvStretchStationTitle.text = "Bluetech BT232 • 120 kW DC (Simülasyon)"
+
         var batterySoc = START_BATTERY_SOC
         var deliveredKwh = 0.0
-        binding.progressBatterySoc.progress = batterySoc
-        binding.tvBatteryPercent.text = "%$batterySoc"
+
+        fun renderTelemetry(soc: Int, kwh: Double) {
+            val taperFactor = if (soc >= 70) 0.86 else 0.985
+            val liveKw = peakKw * taperFactor
+            val remainingPercent = (TARGET_BATTERY_SOC - soc).coerceAtLeast(0)
+            val remainingKwh = (selectedVehicle.batteryCapacityKwh * remainingPercent) / 100.0
+            val remainingMin = ((remainingKwh / liveKw.coerceAtLeast(10.0)) * 60.0).toInt().coerceAtLeast(1)
+
+            binding.progressBatterySoc.progress = soc
+            binding.gaugeDcChargeSoc.setGaugeData(
+                percent = soc,
+                valueText = "%$soc",
+                label = "DC ŞARJ",
+                isCompact = true
+            )
+            binding.tvChargePowerDetail.text = String.format(
+                Locale.US,
+                "%.1f kW DC • +%.1f kWh Aktarıldı",
+                liveKw,
+                kwh
+            )
+            binding.tvChargeEtaDetail.text = if (soc < TARGET_BATTERY_SOC) {
+                "$shortVehicleName • Hedef %80 (~$remainingMin dk)"
+            } else {
+                "$shortVehicleName • Hedef %80 Doluma Ulaşıldı ✓"
+            }
+        }
+
+        renderTelemetry(batterySoc, deliveredKwh)
 
         chargingSimulationJob = lifecycleScope.launch {
             while (isActive && batterySoc < TARGET_BATTERY_SOC) {
                 delay(1200L)
                 batterySoc = (batterySoc + 1).coerceAtMost(TARGET_BATTERY_SOC)
-                deliveredKwh += 0.75
-                binding.progressBatterySoc.progress = batterySoc
-                binding.tvBatteryPercent.text = "%$batterySoc"
-                binding.tvChargePowerDetail.text = String.format(
-                    Locale.US,
-                    "120 kW DC • +%.1f kWh (Hedef %%80)",
-                    deliveredKwh
-                )
+                deliveredKwh += (selectedVehicle.batteryCapacityKwh * 0.01)
+                renderTelemetry(batterySoc, deliveredKwh)
             }
         }
     }
@@ -224,7 +244,7 @@ class StretchCoachActivity : AppCompatActivity() {
             val resolutionSelector = ResolutionSelector.Builder()
                 .setResolutionStrategy(
                     ResolutionStrategy(
-                        Size(720, 960),
+                        Size(480, 640),
                         ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
                     )
                 )
@@ -409,7 +429,7 @@ class StretchCoachActivity : AppCompatActivity() {
                     "İstasyon: $STATION_DISPLAY_NAME\n" +
                     "Doğrulanan Oturum: #$verifiedSessionCode\n" +
                     String.format(Locale.US, "Güncel Cüzdan Bakiyesi: %.1f kWh\n", updatedBalance) +
-                    "(Sonraki ≥20 kWh ücretli şarjınızda otomatik indirim olarak uygulanır.)"
+                    "(Kazandığınız enerji Bluetech Cüzdanınıza kalıcı olarak kaydedildi.)"
             )
             .setCancelable(false)
             .setPositiveButton("Ana Ekrana Dön") { _, _ ->
@@ -443,7 +463,8 @@ class StretchCoachActivity : AppCompatActivity() {
         private const val BONUS_REWARD_KWH = 2.0
         private const val START_BATTERY_SOC = 35
         private const val TARGET_BATTERY_SOC = 80
-        private const val FRAME_INTERVAL_MS = 280L
+        private const val FRAME_INTERVAL_MS = 150L
+        private const val STATION_POWER_KW = 120
         private const val STATION_DISPLAY_NAME = "Bluetech BT232 - 120 kW DC (Soket 1)"
         const val EXTRA_STATION_VERIFIED = "extra_station_verified"
         const val EXTRA_VERIFIED_SESSION_CODE = "extra_verified_session_code"

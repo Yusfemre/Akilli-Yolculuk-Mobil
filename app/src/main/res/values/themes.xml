@@ -6,6 +6,10 @@
         <item name="colorSecondary">@color/status_safe_green</item>
         <item name="android:windowBackground">@color/bluetech_bg_dark</item>
         <item name="android:statusBarColor">@color/bluetech_bg_dark</item>
-        <item name="android:navigationBarColor">@color/bluetech_bg_dark</item>
+        <item name="android:navigationBarColor">@color/bluetech_surface</item>
+    </style>
+
+    <style name="Widget.Bluetech.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/bluetech_electric_blue_soft</item>
     </style>
 </resources>
